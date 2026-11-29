@@ -1,0 +1,110 @@
+
+import { useState, useEffect } from 'react';
+
+import {
+  createProgress,
+  updateProgress,
+  isReviewDue,
+} from '../services/spacedRepetition';
+
+import type {
+  ReviewProgress,
+} from '../services/spacedRepetition';
+
+import {
+  loadProgress,
+  saveProgress,
+} from '../services/storage';
+
+export function useReviewProgress() {
+
+  const [reviewProgress, setReviewProgress] =
+    useState<ReviewProgress[]>([]);
+
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  const [error, setError] =
+    useState<string | null>(null);
+
+  // Carregar o progresso armazenado
+  useEffect(() => {
+    let active = true;
+
+    async function initialize() {
+      try {
+        const savedProgress = await loadProgress();
+
+        if (active) {
+          setReviewProgress(savedProgress);
+          setIsLoaded(true);
+        }
+      } catch (error) {
+        if (active) {
+          setError('Não foi possível carregar o progresso.');
+        }
+
+        console.error(error);
+      }
+    }
+
+    initialize();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Salvar automaticamente
+  useEffect(() => {
+    if (!isLoaded) return;
+
+    saveProgress(reviewProgress).catch(error => {
+      setError('Não foi possível salvar o progresso.');
+      console.error(error);
+    });
+  }, [reviewProgress, isLoaded]);
+
+  // Registrar uma resposta
+  function registerAnswer(
+    vocabularyId: string,
+    isCorrect: boolean
+  ) {
+    if (!isLoaded) return;
+
+    setReviewProgress(previous => {
+
+      const existingProgress = previous.find(
+        item => item.vocabularyId === vocabularyId
+      );
+
+      const progress = existingProgress ??
+        createProgress(vocabularyId);
+
+      const updatedProgress = updateProgress(
+        progress,
+        isCorrect
+      );
+
+      return [
+        ...previous.filter(
+          item => item.vocabularyId !== vocabularyId
+        ),
+        updatedProgress,
+      ];
+    });
+  }
+
+  // Identificar revisões pendentes
+  const dueReviews = reviewProgress.filter(
+    item => isReviewDue(item)
+  );
+
+  // Disponibilizar informações e funções
+  return {
+    reviewProgress,
+    isLoaded,
+    error,
+    dueReviews,
+    registerAnswer,
+  };
+}
