@@ -21,6 +21,15 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Permita que o RIAN utilize o microfone para praticar inglês.",
+          "speechRecognitionPermission": "Permita que o RIAN reconheça sua fala em inglês."
+        }
+      ]
+    ]
   }
 }
