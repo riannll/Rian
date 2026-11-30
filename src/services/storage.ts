@@ -1,32 +1,24 @@
-
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
 import type { ReviewProgress } from './spacedRepetition';
+import { parseReviewProgress, validateReviewProgress } from './reviewValidation';
 
-// Chave de armazenamento
 const PROGRESS_KEY = '@rian:review_progress';
-
-// Salvar o progresso
-export async function saveProgress(
-  progress: ReviewProgress[]
-): Promise<void> {
-  const json = JSON.stringify(progress);
-
-  await AsyncStorage.setItem(PROGRESS_KEY, json);
+// Serializa gravações para evitar que uma gravação antiga termine após uma nova.
+let pending: Promise<void> = Promise.resolve();
+function enqueue(operation: () => Promise<void>): Promise<void> {
+  const next = pending.then(operation);
+  pending = next.catch(() => {});
+  return next;
 }
-
-// Carregar o progresso
+export async function saveProgress(progress: ReviewProgress[]): Promise<void> {
+  const json = JSON.stringify(validateReviewProgress(progress));
+  return enqueue(() => AsyncStorage.setItem(PROGRESS_KEY, json));
+}
 export async function loadProgress(): Promise<ReviewProgress[]> {
+  await pending;
   const json = await AsyncStorage.getItem(PROGRESS_KEY);
-
-  if (json === null) {
-    return [];
-  }
-
-  return JSON.parse(json);
+  return json === null ? [] : parseReviewProgress(json);
 }
-
-// Apagar o progresso
 export async function clearProgress(): Promise<void> {
-  await AsyncStorage.removeItem(PROGRESS_KEY);
+  return enqueue(() => AsyncStorage.removeItem(PROGRESS_KEY));
 }

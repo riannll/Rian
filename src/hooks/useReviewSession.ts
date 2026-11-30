@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import type { VocabularyItem } from '../types/vocabulary';
+import type { ReviewProgress } from '../services/spacedRepetition';
+import { buildReviewQueue, getPrioritizedVocabulary } from '../services/reviewQueue';
 
 interface ReviewSessionOptions {
   vocabulary: VocabularyItem[];
-  dueReviews: { vocabularyId: string }[];
+  dueReviews: ReviewProgress[];
   isLoaded: boolean;
   registerAnswer: (vocabularyId: string, isCorrect: boolean) => void;
 }
@@ -18,18 +20,18 @@ export function useReviewSession({
   const [reviewIndex, setReviewIndex] = useState(0);
   const [showTranslation, setShowTranslation] = useState(false);
 
-  const dueVocabulary = vocabulary.filter(word =>
-    dueReviews.some(item => item.vocabularyId === word.id)
-  );
+  const dueVocabulary = getPrioritizedVocabulary(vocabulary, dueReviews);
 
   const currentReviewWord = vocabulary.find(
     word => word.id === reviewQueue[reviewIndex]
   );
 
   function startSession(): boolean {
-    if (!isLoaded || dueVocabulary.length === 0) return false;
+    if (!isLoaded) return false;
+    const queue = buildReviewQueue(vocabulary, dueReviews);
+    if (queue.length === 0) return false;
 
-    setReviewQueue(dueVocabulary.map(word => word.id));
+    setReviewQueue(queue);
     setReviewIndex(0);
     setShowTranslation(false);
     return true;

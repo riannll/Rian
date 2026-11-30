@@ -1,5 +1,6 @@
 
 import { useState, useEffect } from 'react';
+import { AppState } from 'react-native';
 
 import {
   createProgress,
@@ -25,6 +26,21 @@ export function useReviewProgress() {
 
   const [error, setError] =
     useState<string | null>(null);
+
+  // Atualizar vencimentos mesmo sem interacao do aluno.
+  const [, setClock] = useState(0);
+
+  useEffect(() => {
+    const refresh = () => setClock(value => value + 1);
+    const timer = setInterval(refresh, 30_000);
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') refresh();
+    });
+    return () => {
+      clearInterval(timer);
+      subscription.remove();
+    };
+  }, []);
 
   // Carregar o progresso armazenado
   useEffect(() => {

@@ -1,3 +1,5 @@
+import { recordDailyAnswer } from './reviewHistory';
+import type { DailyReview } from './reviewHistory';
 
 // Intervalos de revisão em dias
 const REVIEW_INTERVALS = [1, 3, 7, 15, 30, 60];
@@ -9,6 +11,8 @@ export interface ReviewProgress {
   correctAnswers: number;
   wrongAnswers: number;
   nextReview: number;
+  lastReviewedAt?: number;
+  dailyHistory?: DailyReview[];
 }
 
 // Criar o progresso inicial
@@ -27,9 +31,10 @@ export function createProgress(
 // Atualizar o progresso após uma resposta
 export function updateProgress(
   progress: ReviewProgress,
-  isCorrect: boolean
+  isCorrect: boolean,
+  now = Date.now()
 ): ReviewProgress {
-  const now = Date.now();
+  const history = recordDailyAnswer(progress.dailyHistory ?? [], isCorrect, now);
 
   if (isCorrect) {
     const nextLevel = Math.min(
@@ -41,6 +46,8 @@ export function updateProgress(
 
     return {
       ...progress,
+      lastReviewedAt: now,
+      dailyHistory: history,
       level: nextLevel,
       correctAnswers: progress.correctAnswers + 1,
       nextReview: now + interval * 24 * 60 * 60 * 1000,
@@ -49,6 +56,8 @@ export function updateProgress(
 
   return {
     ...progress,
+    lastReviewedAt: now,
+    dailyHistory: history,
     level: 0,
     wrongAnswers: progress.wrongAnswers + 1,
     nextReview: now + 10 * 60 * 1000,

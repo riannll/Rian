@@ -12,6 +12,7 @@ import { useReviewProgress } from './src/hooks/useReviewProgress';
 import { allVocabulary, lessonContent, type LessonId } from './src/data/lessonContent';
 import { useLesson } from './src/hooks/useLesson';
 import HomeScreen from './src/screens/HomeScreen';
+import ReviewScreen from './src/screens/ReviewScreen';
 import LessonsScreen from './src/screens/LessonsScreen';
 import BottomNavigation, { type Tab } from './src/components/BottomNavigation';
 import { useReviewSession } from './src/hooks/useReviewSession';
@@ -51,7 +52,7 @@ export default function App() {
         nextQuestion: advanceQuestion,
         resetLesson, selectLesson, lesson, lessonId,
     } = useLesson();
-    const { isLoaded, error, dueReviews, registerAnswer, } = useReviewProgress();
+    const { reviewProgress, isLoaded, error, dueReviews, registerAnswer, } = useReviewProgress();
     const {
         dueVocabulary,
         currentReviewWord,
@@ -357,63 +358,17 @@ export default function App() {
             </View>)}
             
     {/* ETAPA 4: REVISÃO DIÁRIA */}
-        {phase === 'review' && (<>
-    <Text style={styles.eyebrow}>
-      DAILY REVIEW
-    </Text>
-
-    <Text style={styles.title}>
-      Vamos revisar?
-    </Text>
-
-    <Text style={styles.subtitle}>
-      Reforce as expressões que você aprendeu.
-    </Text>
-
-    <View style={styles.wordCard}>
-      <Text style={styles.wordLabel}>
-        REVISÕES PENDENTES
-      </Text>
-
-      <Text style={styles.english}>
-        {dueVocabulary.length}
-      </Text>
-
-      <Text style={styles.portuguese}>
-        Expressões para revisar
-      </Text>
-    </View>
-
-    {dueVocabulary.length === 0 ? (<View style={styles.exampleCard}>
-        <Text style={styles.example}>
-          Tudo em dia!
-        </Text>
-
-        <Text style={styles.translation}>
-          Você não possui revisões pendentes agora.
-          Volte mais tarde para continuar praticando.
-        </Text>
-      </View>) : (dueVocabulary.map(word => (<View key={word.id} style={styles.exampleCard}>
-          <Text style={styles.example}>
-            {word.english}
-          </Text>
-
-          <Text style={styles.translation}>
-            Revisão pendente
-          </Text>
-        </View>)))}
-            {dueVocabulary.length > 0 && (<Pressable style={styles.primaryButton} onPress={startReview}>
-    <Text style={styles.primaryButtonText}>
-      Iniciar revisão
-    </Text>
-  </Pressable>)}
-    <Pressable style={styles.primaryButton} onPress={restartLesson}>
-      <Text style={styles.primaryButtonText}>
-        Voltar para a lição
-      </Text>
-    </Pressable>
-  </>)}
-
+        {phase === 'review' && (
+          <ReviewScreen
+            vocabulary={allVocabulary}
+            progress={reviewProgress}
+            isLoaded={isLoaded}
+            canStart={ready}
+            error={error}
+            onStartReview={startReview}
+            onReturnToLesson={restartLesson}
+          />
+        )}
 
     {/* ETAPA 5: FLASHCARDS */}
         {phase === 'flashcard' && currentReviewWord && (<>
