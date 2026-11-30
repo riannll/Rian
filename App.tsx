@@ -31,11 +31,16 @@ import { createListeningQuestions, type ListeningQuestion } from './src/services
 import WritingCard from './src/components/WritingCard';
 import { createWritingQuestions, type WritingQuestion } from './src/services/writing';
 
-type Phase = Tab | 'writing' | 'listening' | 'learn' | 'quiz' | 'result' | 'flashcard';
+import SpeakingCard from './src/components/SpeakingCard';
+import type { SpeakingExercise } from './src/types/speaking';
+import { SPEAKING_XP, normalizeSpeech } from './src/services/speaking';
+
+type Phase = Tab | 'speaking' | 'writing' | 'listening' | 'learn' | 'quiz' | 'result' | 'flashcard';
 export default function App() {
     // 3. Estados da aplicação
     const [phase, setPhase] = useState<Phase>('home');
     const [listeningQuestions, setListeningQuestions] = useState<ListeningQuestion[]>([]);
+    const [speakingExercises, setSpeakingExercises] = useState<SpeakingExercise[]>([]);
     const [writingQuestions, setWritingQuestions] = useState<WritingQuestion[]>([]);
     const {
         vocabulary, questions, wordIndex, questionIndex, score,
@@ -275,6 +280,14 @@ export default function App() {
           }} onExit={() => setPhase('result')} />
         )}
 
+        {phase === 'speaking' && (
+          <SpeakingCard exercises={speakingExercises} onCorrect={() => {
+            if (!ready) return;
+            registerStudy();
+            addXp(SPEAKING_XP);
+          }} onExit={() => setPhase('result')} />
+        )}
+
         {/* ETAPA 3: RESULTADO */}
         {phase === 'result' && (<View style={styles.resultCard}>
             <Text style={styles.resultEmoji}>★</Text>
@@ -311,6 +324,22 @@ export default function App() {
               <Button title="Praticar escrita" onPress={() => {
                 const items = createWritingQuestions(vocabulary);
                 if (items.length) { setWritingQuestions(items); setPhase('writing'); }
+              }} />
+            </View>}
+            {passed && ready && vocabulary.length > 0 && <View style={{ marginBottom: 12, alignSelf: 'stretch' }}>
+              <Button title="Praticar expressão oral" onPress={() => {
+                const seen = new Set<string>();
+                const items = vocabulary.filter(word => {
+                  const key = normalizeSpeech(word.english);
+                  if (!key || seen.has(key)) return false;
+                  seen.add(key);
+                  return true;
+                }).map(word => ({ id: word.id, english: word.english, portuguese: word.portuguese }));
+                for (let i = items.length - 1; i > 0; i--) {
+                  const j = Math.floor(Math.random() * (i + 1));
+                  [items[i], items[j]] = [items[j], items[i]];
+                }
+                if (items.length) { setSpeakingExercises(items.slice(0, 5)); setPhase('speaking'); }
               }} />
             </View>}
             <Button title="Ver trilha de aprendizagem" onPress={() => setPhase('lessons')} />
