@@ -63,3 +63,8 @@ Em desenvolvimento ativo, com execução validada no Android. A validação no i
 ## Repositório oficial
 
 https://github.com/riannll/Rian
+## Telas do aplicativo
+
+| Início | Lições | Revisão | Perfil |
+|---|---|---|---|
+| ![Início](docs/screenshots/home.jpg) | ![Lições](docs/screenshots/lessons.jpg) | ![Revisão](docs/screenshots/review.jpg) | ![Perfil](docs/screenshots/profile.jpg) |
